@@ -4,16 +4,19 @@ import org.example.transfermoney.BankService;
 import org.example.transfermoney.domain.Account;
 
 import java.math.BigDecimal;
-import java.util.concurrent.locks.StampedLock;
 
 public class DefaultBankService implements BankService {
 
-    private final StampedLock stampedLock = new StampedLock();
-
     @Override
     public boolean transferMoney(Account from, Account to, BigDecimal amount) {
-        synchronized (from) {
-            synchronized (to) {
+        var firstLock = from;
+        var secondLock = to;
+        if (from.getId().compareTo(to.getId()) > 0) {
+            firstLock = to;
+            secondLock = from;
+        }
+        synchronized (firstLock) {
+            synchronized (secondLock) {
                 if (from.getBalance().compareTo(amount) < 0) {
                     return false;
                 }
