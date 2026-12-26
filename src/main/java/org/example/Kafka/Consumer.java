@@ -12,6 +12,7 @@ public class Consumer {
                     Thread.sleep(timeout);
                 } catch (InterruptedException ex) {
                     ex.printStackTrace();
+                    break;
                 }
             }
         }).start();

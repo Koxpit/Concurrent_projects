@@ -20,7 +20,7 @@ public class PingPongPlayer implements Runnable {
     public void run() {
         try {
             synchronized (gameState.getGameLock()) {
-                while (gameState.getIterator().get() < gameState.getIterationCount()) {
+                while (gameState.getIterator() < gameState.getIterationCount()) {
                     if (playerType == PING && gameState.getCurrentPlayer() == PING) {
                         IO.println(PING.getCode());
                         sendNext(PONG);
@@ -28,7 +28,7 @@ public class PingPongPlayer implements Runnable {
                     if (playerType == PONG && gameState.getCurrentPlayer() == PONG) {
                         IO.println(PONG.getCode());
                         sendNext(PING);
-                        if (gameState.getIterator().incrementAndGet() >= gameState.getIterationCount()) {
+                        if (gameState.incrementIteration() >= gameState.getIterationCount()) {
                             break;
                         }
                     }

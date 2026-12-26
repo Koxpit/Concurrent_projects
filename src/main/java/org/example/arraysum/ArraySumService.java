@@ -18,6 +18,12 @@ public class ArraySumService {
         return array;
     }
 
+    public static int[] createMaxArray(int elementsCount) {
+        var array = new int[elementsCount];
+        Arrays.fill(array, Integer.MAX_VALUE);
+        return array;
+    }
+
     public void singleThreadSum(int[] array) {
         var start = System.currentTimeMillis();
         var singleThreadSum = singleThreadSumInner(array);
@@ -41,25 +47,27 @@ public class ArraySumService {
         var chunkSize = Math.max(1, array.length / processors);
         var ranges = splitByChunkSize(array.length, chunkSize);
 
-        var threads = ranges.stream()
-                .map(range -> new Thread(() -> {
-                    var localArraySum = 0;
-                    for (var i = range.from(); i < range.to(); i++) {
-                        localArraySum += array[i];
-                    }
-                    arraySumAdder.add(localArraySum);
-                }))
-                .toList();
+        try {
+            var threads = ranges.stream()
+                    .map(range -> new Thread(() -> {
+                        var localArraySum = 0L;
+                        for (var i = range.from(); i < range.to(); i++) {
+                            localArraySum += array[i];
+                        }
+                        arraySumAdder.add(localArraySum);
+                    }))
+                    .toList();
 
-        threads.forEach(Thread::start);
-        threads.forEach(thread -> {
-            try {
+            threads.forEach(Thread::start);
+            for (var thread : threads) {
                 thread.join();
-            } catch (InterruptedException ex) {
-                ex.printStackTrace();
             }
-        });
-        return arraySumAdder.sum();
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            ex.printStackTrace();
+            return 0L;
+        }
+        return arraySumAdder.sumThenReset();
     }
 
     private List<Range> splitByChunkSize(int arrayLength, int chunkSize) {
@@ -74,7 +82,7 @@ public class ArraySumService {
     }
 
     private long singleThreadSumInner(int[] array) {
-        var sum = 0;
+        var sum = 0L;
         for (var value : array) {
             sum += value;
         }

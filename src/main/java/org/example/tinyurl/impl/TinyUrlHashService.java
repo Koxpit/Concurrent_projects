@@ -49,6 +49,9 @@ public class TinyUrlHashService extends BaseTinyUrlService implements TinyUrlSer
 
     private int resetRetryProcess(int localHashLength) {
         synchronized (resetLock) {
+            if (hashLength >= MAX_HASH_LENGTH) {
+                throw new IllegalStateException("Достигнут лимит длины короткой ссылки");
+            }
             if (hashLength == localHashLength) {
                 ++hashLength;
             }

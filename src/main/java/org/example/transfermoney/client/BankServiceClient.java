@@ -14,43 +14,57 @@ import java.util.concurrent.*;
 
 public class BankServiceClient {
 
-    private final ExecutorService executor = Executors.newFixedThreadPool(16);
-    private final Executor delayedExecutor = CompletableFuture.delayedExecutor(200, TimeUnit.MILLISECONDS, executor);
-
+    private static final int THREAD_POOL_SIZE = 16;
+    private static final int DELAY_MS = 200;
     private final BankService bankService = new DefaultBankService();
 
     public void sendTransferRequests(int requestCounts, BigDecimal fromBalance) {
-        var account1 = new Account();
-        account1.setId(UUID.randomUUID());
+        var executor = Executors.newFixedThreadPool(THREAD_POOL_SIZE);
+        var delayedExecutor = CompletableFuture.delayedExecutor(DELAY_MS, TimeUnit.MILLISECONDS, executor);
+
+        var account1 = new Account(UUID.randomUUID(), fromBalance);
         account1.setFirstName("Паша");
         account1.setMiddleName("Техник");
-        account1.setBalance(fromBalance);
 
-        var account2 = new Account();
-        account2.setId(UUID.randomUUID());
+        var account2 = new Account(UUID.randomUUID(), BigDecimal.ZERO);
         account2.setFirstName("Леха");
         account2.setMiddleName("Коваль");
-        account2.setBalance(BigDecimal.valueOf(0));
 
+        printAccountBalances(account1, account2);
         var amountPerTransfer = fromBalance.divide(new BigDecimal(requestCounts), RoundingMode.HALF_DOWN);
-        var futures = new ArrayList<CompletableFuture<Void>>();
-        IO.println("from: %s %s, %s".formatted(account1.getFirstName(), account1.getMiddleName(), account1.getBalance()));
-        IO.println("to: %s %s, %s".formatted(account2.getFirstName(), account2.getMiddleName(), account2.getBalance()));
         var start = LocalTime.now();
         IO.println("Start transfer money. Amount per request: %s. Start time: %s".formatted(amountPerTransfer, start));
 
-        for (int i = 0; i < requestCounts; i++) {
-            futures.add(
-                    CompletableFuture.runAsync(() -> {
-                        bankService.transferMoney(account1, account2, amountPerTransfer);
-                    }, delayedExecutor)
-            );
+        try {
+            var futures = new ArrayList<CompletableFuture<Void>>();
+            for (int i = 0; i < requestCounts; i++) {
+                futures.add(
+                        CompletableFuture.runAsync(() -> {
+                            bankService.transferMoney(account1, account2, amountPerTransfer);
+                        }, delayedExecutor)
+                );
+            }
+            for (int i = 0; i < requestCounts; i++) {
+                futures.add(
+                        CompletableFuture.runAsync(() -> {
+                            bankService.transferMoney(account2, account1, amountPerTransfer);
+                        }, delayedExecutor)
+                );
+            }
+            CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
+        } finally {
+            executor.shutdown();
         }
-        CompletableFuture.allOf(futures.toArray(new CompletableFuture[0])).join();
 
         var finish = LocalTime.now();
-        var totalTransferTime = Duration.between(start, finish).toMillis();
-        IO.println("Transfer completed. Finish time: %s. Total transfer time: %s ms".formatted(finish, totalTransferTime));
+        IO.println(
+                "Transfer completed. Finish time: %s. Total transfer time: %s ms".formatted(
+                        finish, Duration.between(start, finish).toMillis())
+        );
+        printAccountBalances(account1, account2);
+    }
+
+    private void printAccountBalances(Account account1, Account account2) {
         IO.println("from: %s %s, %s".formatted(account1.getFirstName(), account1.getMiddleName(), account1.getBalance()));
         IO.println("to: %s %s, %s".formatted(account2.getFirstName(), account2.getMiddleName(), account2.getBalance()));
     }

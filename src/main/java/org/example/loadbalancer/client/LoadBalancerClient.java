@@ -51,4 +51,8 @@ public class LoadBalancerClient {
             }
         }, executor);
     }
+
+    public void shutdown() {
+        executor.shutdown();
+    }
 }

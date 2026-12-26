@@ -7,7 +7,7 @@ public abstract class BaseTinyUrlService {
 
     protected static final String BASE_URL = "https://tinyUrl:";
     protected static final int MAX_RETRY_COUNT = 10;
-    protected static final String URL_SPLIT_SYMBOL = ":";
+    protected static final int MAX_HASH_LENGTH = 16;
 
     protected final HashService hashService = new DefaultHashService();
 

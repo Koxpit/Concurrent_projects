@@ -5,6 +5,7 @@ import org.example.pingpong.enums.PingPongTypeEnum;
 
 import java.util.concurrent.atomic.AtomicInteger;
 
+// Вариант реализации, где создается только 2 потока ну всю игру, находится в PingPongGameV2
 public class PingPongGameV1 implements PingPongGame {
 
     private static final AtomicInteger iterator = new AtomicInteger(0);
@@ -18,7 +19,7 @@ public class PingPongGameV1 implements PingPongGame {
         }
     }
 
-    private static void startPlay(String action) {
+    private void startPlay(String action) {
         try {
             var playThread = new Thread(() -> IO.println("%s".formatted(action)));
             playThread.start();

@@ -2,7 +2,6 @@ package org.example.transfermoney.domain;
 
 import java.math.BigDecimal;
 import java.util.UUID;
-import java.util.concurrent.atomic.AtomicReference;
 
 public class Account {
 
@@ -12,12 +11,13 @@ public class Account {
     private String middleName;
     private BigDecimal balance;
 
-    public UUID getId() {
-        return id;
+    public Account(UUID id, BigDecimal balance) {
+        this.id = id;
+        this.balance = balance;
     }
 
-    public void setId(UUID id) {
-        this.id = id;
+    public UUID getId() {
+        return id;
     }
 
     public String getFirstName() {
@@ -49,6 +49,9 @@ public class Account {
     }
 
     public void setBalance(BigDecimal balance) {
+        if (!Thread.holdsLock(this)) {
+            throw new IllegalStateException("Cannot modify balance without holding account lock");
+        }
         this.balance = balance;
     }
 }
